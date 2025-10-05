@@ -1,0 +1,354 @@
+-- ================ 主UI创建逻辑 ================
+local function createMainUI()
+    if UI_STATE.mainPanel and UI_STATE.mainPanel:IsDescendantOf(game) then
+        return UI_STATE.mainPanel
+    end
+    
+    -- 创建主UI容器
+    local mainGui = Instance.new("ScreenGui")
+    mainGui.Name = "白羽脚本主UI"
+    mainGui.IgnoreGuiInset = true
+    mainGui.Parent = PlayerGui
+    
+    -- 忍者注入器保护GUI
+    pcall(function()
+        if syn and syn.protect_gui then
+            syn.protect_gui(mainGui)
+        end
+    end)
+    
+    -- 主面板
+    local panelWidth = 300 * UI_STATE.scale
+    local panelHeight = 400 * UI_STATE.scale
+    
+    UI_STATE.mainPanel = Instance.new("Frame")
+    UI_STATE.mainPanel.Name = "MainPanel"
+    UI_STATE.mainPanel.Size = UDim2.new(0, panelWidth, 0, panelHeight)
+    UI_STATE.mainPanel.Position = UDim2.new(0.5, -panelWidth/2, 0.5, -panelHeight/2)
+    UI_STATE.mainPanel.BackgroundColor3 = CONFIG.UI_COLORS.secondary
+    UI_STATE.mainPanel.BackgroundTransparency = 0.1
+    UI_STATE.mainPanel.BorderSizePixel = 1
+    UI_STATE.mainPanel.BorderColor3 = CONFIG.UI_COLORS.primary
+    UI_STATE.mainPanel.Visible = false  -- 初始隐藏
+    UI_STATE.mainPanel.Parent = mainGui
+    
+    -- 圆角
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 12 * UI_STATE.scale)
+    corner.Parent = UI_STATE.mainPanel
+    
+    -- 顶部标题栏
+    UI_STATE.topBar = Instance.new("Frame")
+    UI_STATE.topBar.Name = "TopBar"
+    UI_STATE.topBar.Size = UDim2.new(1, 0, 0, 30 * UI_STATE.scale)
+    UI_STATE.topBar.Position = UDim2.new(0, 0, 0, 0)
+    UI_STATE.topBar.BackgroundColor3 = CONFIG.UI_COLORS.primary
+    UI_STATE.topBar.BorderSizePixel = 0
+    UI_STATE.topBar.Parent = UI_STATE.mainPanel
+    
+    local topBarCorner = Instance.new("UICorner")
+    topBarCorner.CornerRadius = UDim.new(0, 12 * UI_STATE.scale)
+    topBarCorner.Parent = UI_STATE.topBar
+    
+    -- 标题
+    local titleLabel = Instance.new("TextLabel")
+    titleLabel.Name = "Title"
+    titleLabel.Size = UDim2.new(1, -60 * UI_STATE.scale, 1, 0)
+    titleLabel.Position = UDim2.new(0, 10 * UI_STATE.scale, 0, 0)
+    titleLabel.Text = "白羽脚本 v2.1"
+    titleLabel.TextColor3 = Color3.fromRGB(80, 100, 150)
+    titleLabel.TextSize = 14 * UI_STATE.scale
+    titleLabel.BackgroundTransparency = 1
+    titleLabel.Parent = UI_STATE.topBar
+    
+    -- 关闭按钮
+    local closeButton = Instance.new("TextButton")
+    closeButton.Name = "CloseButton"
+    closeButton.Size = UDim2.new(0, 30 * UI_STATE.scale, 0, 30 * UI_STATE.scale)
+    closeButton.Position = UDim2.new(1, -30 * UI_STATE.scale, 0, 0)
+    closeButton.Text = "X"
+    closeButton.TextColor3 = Color3.fromRGB(80, 100, 150)
+    closeButton.TextSize = 14 * UI_STATE.scale
+    closeButton.BackgroundTransparency = 1
+    closeButton.Parent = UI_STATE.topBar
+    
+    closeButton.MouseButton1Click:Connect(function()
+        UI_STATE.mainPanel.Visible = false
+        if UI_STATE.floatBtn then
+            UI_STATE.floatBtn.Text = "显示"
+        end
+        showNotification("主UI", "已隐藏功能面板")
+    end)
+    
+    -- 内容区域
+    local contentFrame = Instance.new("Frame")
+    contentFrame.Name = "ContentFrame"
+    contentFrame.Size = UDim2.new(1, 0, 1, -30 * UI_STATE.scale)
+    contentFrame.Position = UDim2.new(0, 0, 0, 30 * UI_STATE.scale)
+    contentFrame.BackgroundTransparency = 1
+    contentFrame.Parent = UI_STATE.mainPanel
+    
+    -- 创建选项卡按钮
+    local tabButtons = {}
+    local tabs = {"保存位置", "传送", "玩家列表", "设置"}
+    
+    local tabButtonFrame = Instance.new("Frame")
+    tabButtonFrame.Name = "TabButtons"
+    tabButtonFrame.Size = UDim2.new(1, 0, 0, 30 * UI_STATE.scale)
+    tabButtonFrame.Position = UDim2.new(0, 0, 0, 0)
+    tabButtonFrame.BackgroundTransparency = 1
+    tabButtonFrame.Parent = contentFrame
+    
+    for i, tabName in ipairs(tabs) do
+        local button = Instance.new("TextButton")
+        button.Name = tabName .. "Tab"
+        button.Size = UDim2.new(1/#tabs, 0, 1, 0)
+        button.Position = UDim2.new((i-1)/#tabs, 0, 0, 0)
+        button.Text = tabName
+        button.TextColor3 = Color3.fromRGB(80, 100, 150)
+        button.TextSize = 12 * UI_STATE.scale
+        button.BackgroundColor3 = i == 1 and CONFIG.UI_COLORS.primary or CONFIG.UI_COLORS.secondary
+        button.BackgroundTransparency = i == 1 and 0.1 or 0.5
+        button.Parent = tabButtonFrame
+        
+        button.MouseButton1Click:Connect(function()
+            UI_STATE.activeMenu = tabName
+            -- 更新按钮高亮
+            for _, btn in ipairs(tabButtonFrame:GetChildren()) do
+                if btn:IsA("TextButton") then
+                    btn.BackgroundColor3 = btn.Name == button.Name and CONFIG.UI_COLORS.primary or CONFIG.UI_COLORS.secondary
+                    btn.BackgroundTransparency = btn.Name == button.Name and 0.1 or 0.5
+                end
+            end
+            -- 这里可以添加切换面板内容的逻辑
+            showNotification("功能切换", "已切换到: " .. tabName)
+        end)
+        
+        tabButtons[tabName] = button
+    end
+    
+    -- 内容区域
+    local tabContentFrame = Instance.new("Frame")
+    tabContentFrame.Name = "TabContent"
+    tabContentFrame.Size = UDim2.new(1, 0, 1, -30 * UI_STATE.scale)
+    tabContentFrame.Position = UDim2.new(0, 0, 0, 30 * UI_STATE.scale)
+    tabContentFrame.BackgroundTransparency = 1
+    tabContentFrame.Parent = contentFrame
+    
+    -- 保存位置面板内容
+    local savePanel = Instance.new("Frame")
+    savePanel.Name = "SavePanel"
+    savePanel.Size = UDim2.new(1, 0, 1, 0)
+    savePanel.Position = UDim2.new(0, 0, 0, 0)
+    savePanel.BackgroundTransparency = 1
+    savePanel.Visible = UI_STATE.activeMenu == "保存位置"
+    savePanel.Parent = tabContentFrame
+    
+    -- 这里添加保存位置面板的具体内容
+    local nameInput = Instance.new("TextBox")
+    nameInput.Name = "NameInput"
+    nameInput.Size = UDim2.new(1, -20 * UI_STATE.scale, 0, 30 * UI_STATE.scale)
+    nameInput.Position = UDim2.new(0, 10 * UI_STATE.scale, 0, 10 * UI_STATE.scale)
+    nameInput.PlaceholderText = "输入坐标名称"
+    nameInput.Text = ""
+    nameInput.TextColor3 = Color3.fromRGB(80, 100, 150)
+    nameInput.TextSize = 12 * UI_STATE.scale
+    nameInput.BackgroundColor3 = CONFIG.UI_COLORS.secondary
+    nameInput.BackgroundTransparency = 0.5
+    nameInput.Parent = savePanel
+    
+    local nameInputCorner = Instance.new("UICorner")
+    nameInputCorner.CornerRadius = UDim.new(0, 6 * UI_STATE.scale)
+    nameInputCorner.Parent = nameInput
+    
+    local saveButton = Instance.new("TextButton")
+    saveButton.Name = "SaveButton"
+    saveButton.Size = UDim2.new(1, -20 * UI_STATE.scale, 0, 30 * UI_STATE.scale)
+    saveButton.Position = UDim2.new(0, 10 * UI_STATE.scale, 0, 50 * UI_STATE.scale)
+    saveButton.Text = "保存当前位置"
+    saveButton.TextColor3 = Color3.fromRGB(80, 100, 150)
+    saveButton.TextSize = 12 * UI_STATE.scale
+    saveButton.BackgroundColor3 = CONFIG.UI_COLORS.primary
+    saveButton.BackgroundTransparency = 0.1
+    saveButton.Parent = savePanel
+    
+    local saveButtonCorner = Instance.new("UICorner")
+    saveButtonCorner.CornerRadius = UDim.new(0, 6 * UI_STATE.scale)
+    saveButtonCorner.Parent = saveButton
+    
+    saveButton.MouseButton1Click:Connect(function()
+        local character = LocalPlayer.Character
+        if character and character:FindFirstChild("HumanoidRootPart") then
+            local rootPart = character.HumanoidRootPart
+            local position = rootPart.Position
+            local name = nameInput.Text ~= "" and nameInput.Text or "位置_" .. os.time()
+            
+            table.insert(UI_STATE.savedCoordinates, {
+                name = name,
+                x = math.round(position.X * 100) / 100,
+                y = math.round(position.Y * 100) / 100,
+                z = math.round(position.Z * 100) / 100
+            })
+            
+            if updateCSVFile() then
+                showNotification("保存成功", "已保存位置: " .. name)
+                nameInput.Text = ""
+            else
+                showNotification("保存失败", "无法写入文件")
+            end
+        else
+            showNotification("错误", "角色不存在或没有HumanoidRootPart")
+        end
+    end)
+    
+    -- 已保存坐标列表
+    local coordinatesList = Instance.new("ScrollingFrame")
+    coordinatesList.Name = "CoordinatesList"
+    coordinatesList.Size = UDim2.new(1, -20 * UI_STATE.scale, 1, -90 * UI_STATE.scale)
+    coordinatesList.Position = UDim2.new(0, 10 * UI_STATE.scale, 0, 90 * UI_STATE.scale)
+    coordinatesList.BackgroundColor3 = CONFIG.UI_COLORS.secondary
+    coordinatesList.BackgroundTransparency = 0.5
+    coordinatesList.BorderSizePixel = 0
+    coordinatesList.ScrollBarThickness = 6
+    coordinatesList.Parent = savePanel
+    
+    local listCorner = Instance.new("UICorner")
+    listCorner.CornerRadius = UDim.new(0, 6 * UI_STATE.scale)
+    listCorner.Parent = coordinatesList
+    
+    local function updateCoordinatesList()
+        -- 清空现有列表
+        for _, child in ipairs(coordinatesList:GetChildren()) do
+            if child:IsA("Frame") then
+                child:Destroy()
+            end
+        end
+        
+        -- 添加坐标项
+        for i, coord in ipairs(UI_STATE.savedCoordinates) do
+            local itemFrame = Instance.new("Frame")
+            itemFrame.Name = "CoordItem"
+            itemFrame.Size = UDim2.new(1, -10, 0, 40 * UI_STATE.scale)
+            itemFrame.Position = UDim2.new(0, 5, 0, (i-1) * 45 * UI_STATE.scale)
+            itemFrame.BackgroundTransparency = 1
+            itemFrame.Parent = coordinatesList
+            
+            local nameLabel = Instance.new("TextLabel")
+            nameLabel.Size = UDim2.new(0.6, 0, 0.5, 0)
+            nameLabel.Position = UDim2.new(0, 0, 0, 0)
+            nameLabel.Text = coord.name
+            nameLabel.TextColor3 = Color3.fromRGB(80, 100, 150)
+            nameLabel.TextSize = 11 * UI_STATE.scale
+            nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+            nameLabel.BackgroundTransparency = 1
+            nameLabel.Parent = itemFrame
+            
+            local posLabel = Instance.new("TextLabel")
+            posLabel.Size = UDim2.new(0.6, 0, 0.5, 0)
+            posLabel.Position = UDim2.new(0, 0, 0.5, 0)
+            posLabel.Text = string.format("(%.1f, %.1f, %.1f)", coord.x, coord.y, coord.z)
+            posLabel.TextColor3 = Color3.fromRGB(120, 140, 180)
+            posLabel.TextSize = 10 * UI_STATE.scale
+            posLabel.TextXAlignment = Enum.TextXAlignment.Left
+            posLabel.BackgroundTransparency = 1
+            posLabel.Parent = itemFrame
+            
+            local teleportButton = Instance.new("TextButton")
+            teleportButton.Size = UDim2.new(0.35, 0, 0.8, 0)
+            teleportButton.Position = UDim2.new(0.65, 0, 0.1, 0)
+            teleportButton.Text = "传送"
+            teleportButton.TextColor3 = Color3.fromRGB(80, 100, 150)
+            teleportButton.TextSize = 10 * UI_STATE.scale
+            teleportButton.BackgroundColor3 = CONFIG.UI_COLORS.primary
+            teleportButton.BackgroundTransparency = 0.1
+            teleportButton.Parent = itemFrame
+            
+            local teleportCorner = Instance.new("UICorner")
+            teleportCorner.CornerRadius = UDim.new(0, 4 * UI_STATE.scale)
+            teleportCorner.Parent = teleportButton
+            
+            teleportButton.MouseButton1Click:Connect(function()
+                local character = LocalPlayer.Character
+                if character and character:FindFirstChild("HumanoidRootPart") then
+                    character.HumanoidRootPart.Position = Vector3.new(coord.x, coord.y, coord.z)
+                    showNotification("传送成功", "已传送到: " .. coord.name)
+                else
+                    showNotification("错误", "角色不存在或没有HumanoidRootPart")
+                end
+            end)
+            
+            local deleteButton = Instance.new("TextButton")
+            deleteButton.Size = UDim2.new(0.35, 0, 0.8, 0)
+            deleteButton.Position = UDim2.new(0.65, 0, 0.1, 0)
+            deleteButton.Text = "删除"
+            deleteButton.TextColor3 = Color3.fromRGB(200, 100, 100)
+            deleteButton.TextSize = 10 * UI_STATE.scale
+            deleteButton.BackgroundColor3 = CONFIG.UI_COLORS.danger
+            deleteButton.BackgroundTransparency = 0.1
+            deleteButton.Parent = itemFrame
+            
+            local deleteCorner = Instance.new("UICorner")
+            deleteCorner.CornerRadius = UDim.new(0, 4 * UI_STATE.scale)
+            deleteCorner.Parent = deleteButton
+            
+            deleteButton.MouseButton1Click:Connect(function()
+                table.remove(UI_STATE.savedCoordinates, i)
+                updateCSVFile()
+                updateCoordinatesList()
+                showNotification("删除成功", "已删除坐标: " .. coord.name)
+            end)
+        end
+        
+        -- 更新滚动区域大小
+        coordinatesList.CanvasSize = UDim2.new(0, 0, 0, #UI_STATE.savedCoordinates * 45 * UI_STATE.scale)
+    end
+    
+    -- 初始更新坐标列表
+    updateCoordinatesList()
+    
+    -- 其他面板内容可以类似添加...
+    
+    -- 主面板拖动逻辑
+    UI_STATE.topBar.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            UI_STATE.isDragging = true
+            UI_STATE.dragStart = input.Position
+            UI_STATE.panelStartPos = UI_STATE.mainPanel.Position
+        end
+    end)
+    
+    UserInputService.InputChanged:Connect(function(input)
+        if UI_STATE.isDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local delta = input.Position - UI_STATE.dragStart
+            UI_STATE.mainPanel.Position = UDim2.new(
+                UI_STATE.panelStartPos.X.Scale,
+                UI_STATE.panelStartPos.X.Offset + delta.X,
+                UI_STATE.panelStartPos.Y.Scale,
+                UI_STATE.panelStartPos.Y.Offset + delta.Y
+            )
+        end
+    end)
+    
+    UserInputService.InputEnded:Connect(function(input)
+        if (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) and UI_STATE.isDragging then
+            UI_STATE.isDragging = false
+        end
+    end)
+    
+    return UI_STATE.mainPanel
+end
+
+-- ================ 修改悬浮窗点击事件 ================
+-- 找到悬浮窗创建代码中的点击事件，替换为以下内容：
+-- 悬浮窗点击事件
+UI_STATE.floatBtn.MouseButton1Click:Connect(function()
+    -- 确保主UI已创建
+    if not UI_STATE.mainPanel or not UI_STATE.mainPanel:IsDescendantOf(game) then
+        createMainUI()
+    end
+    
+    local isVisible = UI_STATE.mainPanel.Visible
+    UI_STATE.mainPanel.Visible = not isVisible
+    UI_STATE.floatBtn.Text = isVisible and "显示" or "隐藏"
+    showNotification("主UI状态", "已" .. (isVisible and "隐藏" or "显示") .. "功能面板")
+end)
